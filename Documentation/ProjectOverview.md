@@ -18,6 +18,8 @@ Press Play, click inside the game view, then try WASD, mouse look and Space. Pre
 
 For Las Vegas, open Content → LasVegas → Maps → `L_LasVegas_Prototype`. Pedestrians walk the sidewalks. Civilian traffic uses the road lanes. On foot, approach a pedestrian until “Press E to Talk” appears, then press E. Vehicle controls are unchanged: F to enter or exit a parked Silverline, and H for the horn.
 
+On foot, Left Mouse punches or fires, Right Mouse blocks or aims, R reloads, H holsters or redraws the last weapon, and 1 through 5 select unarmed, M1911, revolver, shotgun, or rifle. Talk with E while unarmed or holstered. Three hostile test NPCs stand beside the east avenue.
+
 ## Version control
 
 Keep the project descriptor, Config and all Content together, including external actors and objects. Git LFS handles binary assets when staged. Generated files in Saved and Intermediate stay local. On a new computer, install Git LFS before cloning and run `git lfs pull` inside the clone before opening the editor.

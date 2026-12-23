@@ -303,3 +303,89 @@ Not repeated in this Play session: a packaged build, `Lvl_ThirdPerson`, and a fu
 5. `MM_DriverSit` is still a generated placeholder. Lights and signs are still simple shapes when debug visuals are enabled.
 
 Do not start Milestone 7 without approval. No commit or push was made.
+
+## 2026-12-23 — Milestone 6 gameplay sign-off
+
+The user reported that Milestone 6 gameplay testing was complete. That report covers the traffic, seating, pedestrian animation, vehicle camera, and gray-sphere fixes from the previous passes. Detailed visual notes from that session were not included in the report. Milestone 7 work started after that confirmation.
+
+## 2026-12-23 — Milestone 7, combat and weapons
+
+### What changed
+
+- Added a Blueprint combat folder under `Content/Combat`. `BP_CombatDirector` is the world danger bus. It records melee, gunfire, and armed-threat events, then clears them after a short timeout. Defeated NPCs are removed only when they are far from the player and not recently rendered.
+- `BP_ThirdPersonCharacter` now owns health, melee, weapon slots, ammo, aim camera, holster state, and respawn. `ApplyCombatDamage` ignores repeat hits inside 0.08 seconds. Blocking reduces melee damage. Health at or below zero starts death and a prototype respawn at the Las Vegas start.
+- Weapon slots are data on the character: 0 unarmed, 1 M1911, 2 revolver, 3 shotgun, 4 rifle. Each slot stores damage, fire rate, magazine, reserve, range, accuracy, recoil, and reload time. `SelectWeapon` writes the current magazine and reserve back to the previous slot before switching. The M1911 is the fully featured firearm. The other categories reuse the same fire path with different stats.
+- `BP_Weapon` is a reusable data shell for later pickups and shops. Current gameplay stats live on the character slot data so the existing pawn did not need a full inventory rewrite.
+- Equipped placeholder weapons attach to `HandGrip_R`. Holstered weapons use mesh-relative offsets. Firing is blocked while holstered, reloading, equipping, driving, or empty.
+- Aiming uses the right mouse button. The existing `CameraBoom` interpolates to an over-shoulder offset, arm length 255, and FOV 72. Mouse look and sensitivity stay on the existing camera path.
+- Firearm hits use weapon range, an aim cone, and `LineOfSightTo`. Melee hits use a short range and facing check. Shots do not damage targets behind solid buildings.
+- `BP_StreetHUD` draws a health bar, equipped weapon, loaded and reserve ammo, reload/empty text, an aim crosshair, and a damage flash while the player character is possessed. Vehicle HUD, enter prompts, and talk captions stay on the existing drive/street HUD path.
+- `BP_Pedestrian` now reacts to combat danger before talk and vehicle reactions. Gunfire sets reaction code 5, melee sets 6, and an armed player sets 7. Civilians stop conversations, flee at 510 cm/s, then return to normal after danger and a panic delay. Defeated pedestrians stop walking and talking.
+- `BP_TrafficCar` reads the combat director. Nearby danger can stop, yield, or push a car to leave. Combat reactions expire so traffic can resume lane following, lights, and avoidance.
+- `BP_HostileNPC` is a reusable hostile type. Three test hostiles spawn from `BP_CombatTestArea` beside the east avenue. They detect the player, approach, melee or fire with line of sight, reload, react to damage, and stop when defeated. Ordinary civilians stay non-hostile.
+- `BP_ThirdPersonPlayerController` adds `IMC_Combat` at priority 1. Vehicle contexts still take priority 10 while driving.
+- Combat montages and generated idle/block poses live under `Content/Combat/Anims`. Runtime playback uses the existing DefaultSlot sequences from the mannequin set where those clips already existed.
+- No paid assets or plugins were added. Police reporting, wanted levels, vehicle shooting, grappling, and executions were left for later milestones.
+
+### Controls
+
+Existing movement, sprint, camera, vehicle, talk, and interaction controls are unchanged.
+
+| Key | On foot | While driving |
+| --- | --- | --- |
+| Left Mouse | Punch, or fire if armed and drawn | Unused for combat |
+| Right Mouse | Block if unarmed, aim if armed | Unused for combat |
+| R | Reload | Vehicle recovery |
+| H | Holster or redraw the last weapon | Horn |
+| 1 | Unarmed | Unused |
+| 2 | M1911 | Unused |
+| 3 | Revolver | Unused |
+| 4 | Shotgun | Unused |
+| 5 | Rifle | Unused |
+| F | Enter vehicle | Exit when nearly stopped |
+| E | Talk if unarmed or holstered | Unused |
+
+### Placeholder assets and limitations
+
+- No licensed 1976 firearm meshes or gun audio were available. Weapons use BasicShapes with `M_LV_Metal`. Gunfire uses the existing Skid cue. Punch and empty clicks use `1kSineTonePing`. Reload uses `Click_on_Button`.
+- Combat idle and block poses are generated placeholders. Punch, pistol, rifle, hit-react, and death clips come from the existing mannequin set.
+- Combat montages play on DefaultSlot and can briefly override lower-body locomotion.
+- Holster attach uses relative offsets because the mannequin has no dedicated holster socket.
+- Hostile fire uses accuracy and line of sight rather than a camera-style ballistic trace.
+- Health is not floored with an `FMax` clamp in the saved graphs. Defeat still triggers at health 0 or below.
+
+### Testing
+
+Editor Play on `L_LasVegas_Prototype` with `BP_CityMode`. These are automated editor and Play-in-Editor checks. The user has not yet reported a manual combat playthrough.
+
+Automated editor verification:
+
+- After Play, these Blueprints compiled: `BP_ThirdPersonCharacter`, `BP_ThirdPersonPlayerController`, `BP_Pedestrian`, `BP_StreetHUD`, `BP_CityMode`, `BP_Population`, `BP_TrafficCar`, `BP_TrafficManager`, `BP_TrafficLight`, `BP_Silverline`, `BP_Weapon`, `BP_CombatFX`, `BP_CombatDirector`, `BP_HostileNPC`, and `BP_CombatTestArea`. Compile failures: 0.
+- `BP_StreetHUD` previously failed to compile because DrawText received float coordinates. Integer conversion repaired that. Later Play used the repaired HUD.
+
+Play-in-Editor verification:
+
+- The player started unarmed with health 100. Key 2 equipped the M1911 at 8/32. H holstered it and preserved loaded ammo. Reloading filled the magazine and consumed reserve ammo, including 4/32 to 8/28.
+- Unarmed right mouse set blocking. Armed right mouse set aiming, boom 255, and FOV 72. On-foot W reached 600 cm/s with boom 400 and FOV 90.
+- Street fire decremented ammo, spawned combat FX, set danger kind 2, damaged pedestrians, and set civilian reaction code 5. A later sample showed recovery to code 0. Melee punch set danger kind 1 and reaction code 6. An armed player near a civilian set code 7.
+- Holstered E talk produced captions. A punch during talk later showed talking false during melee danger. The pedestrian also moved out of talk range, so conversation interrupt is only partly isolated.
+- A shot through a nearby building kept line of sight false and left the far pedestrian at 60 health. The shot still consumed one round.
+- An isolated unarmed hostile closed in and melee-damaged the player. M1911 hits reduced that hostile from 62 to 44, 26, 8, then 0. The defeated hostile had `dead` true, speed 0, `MOVE_NONE`, and single-node animation. Armed hostiles returned fire, reloaded from 1 to 4, and reduced player health to 0. Respawn restored health 100 at the start and kept weapon slot and ammo.
+- Combat HUD screenshot showed the health bar, `M1911`, and `7 / 32`. Drive HUD screenshot showed the Silverline vehicle HUD and no combat ammo panel.
+- F entered the nearest Silverline. The stored character kept slot 1 and loaded 3. W raised vehicle throttle and speed. Injected look pitch moved the chase arm both ways; pitch limits remained -35 and 25. After recovery and a full stop, F restored the character with M1911 3/28.
+- After combat and driving, 28 pedestrians had sliding 0. 17 traffic cars kept driver seat Z 6. A city sphere scan found gray unmaterialed spheres 0. Traffic spawn collision warnings continued, and the car count stayed in the existing population range.
+
+Not performed: a packaged build, `Lvl_ThirdPerson`, licensed weapon-art review, shotgun/rifle/revolver feel passes, aim-crosshair screenshot, death-pose screenshot, and a full manual combat playthrough by the user.
+
+### Known issues and manual steps
+
+1. Open `L_LasVegas_Prototype` and press Play. Walk the city, punch with Left Mouse, block with Right Mouse, then equip the M1911 with 2.
+2. Aim with Right Mouse, fire with Left Mouse, reload with R, holster with H, and switch weapons with 1 through 5. Confirm ammo, empty clicks, and the over-shoulder camera.
+3. Fight the three hostiles beside the east avenue. Confirm civilians flee, drivers react, and defeated characters stop moving.
+4. Enter a Silverline with F, drive, exit, and confirm the weapon and ammo are unchanged. Confirm H is still the horn while driving and R is still recovery.
+5. Confirm pedestrians still walk, drivers stay seated, vehicle look still pitches, and no gray spheres appear.
+6. Placeholder weapons, sounds, combat idle, and block poses still need licensed 1976 replacements.
+7. Combat montages can briefly override walk cycles because they play on DefaultSlot.
+8. Traffic spawn collision warnings continue. Population recovered during Play.
+
+Do not start Milestone 8 without approval. No commit or push was made.
