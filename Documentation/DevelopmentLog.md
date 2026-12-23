@@ -447,3 +447,63 @@ Not performed: listening checks for fire, reload, empty, and NPC gunfire; vehicl
 10. Traffic spawn collision warnings continue.
 
 Do not mark Milestone 7 complete until the user verifies these improvements. Do not start Milestone 8 without approval. No commit or push was made.
+
+## 2026-12-23 — Milestone 7, weapon handling, projectile fixes, blood, and combat realism
+
+### What changed
+
+- Reviewed the live combat graphs before editing. Firearm damage previously used a cone and line-of-sight check over every hostile and pedestrian, so one shot could damage every actor in the aim cone. `BP_CombatFX` spawned large yellow spheres at the muzzle and at every damaged NPC, and those spheres could linger.
+- Replaced player and hostile firearm damage with `BP_CombatShot`. Each shot traces from the muzzle. Player shots first trace from the camera to find the aim point, then trace from the muzzle to that point so cover still blocks the shot. Shotgun fire spawns eight separate pellet traces. Each pellet applies `WeaponDamage / 8`.
+- Civilian, hostile, and player capsules ignore the Visibility channel and block the Camera channel. Hitscan now uses `TraceTypeQuery2` so shots can hit characters and still stop on world geometry.
+- CombatShot BeginPlay aborted when it cast the shooter or hit actor and then called `IsValid` on a failed cast. Owner and hit checks now use object names before any damage cast. Hostile shots use fixed range 2200 and damage 11 when the owner name contains `BP_HostileNPC`.
+- Removed the lemon-sphere projectile visuals. `BP_CombatShot` now shows a short muzzle flash and a thin tracer, then destroys itself. Cosmetic FX actors do not apply damage.
+- Added per-weapon grip offsets and handling profiles on the player: M1911, revolver, shotgun, and rifle. Hold montages switch between pistol and rifle idle, walk, jog, and ADS clips. Left-grip target values are stored per weapon for later IK work. Hostile pistols use the M1911 grip offsets.
+- Added blood and wound handling. Valid damage increments `WoundCount` and can spawn blood mist plus a dark-red decal when `BloodLevel` is above Off. Death still plays the existing fall clip, then ragdoll. A blood stain is placed under the body. `BP_CombatDirector` defaults `BloodLevel` to 2.
+- Added physical materials and impact sounds for concrete, asphalt, wood, metal, glass, dirt, and flesh. Surface FX currently choose decals and sounds from the physical-material name, with a ground-versus-wall fallback from the impact normal. Runtime `PhysicalSurface` enum assignment still failed, so named surface types are not yet driving the traces.
+- Temporary development prints were used to find the aborted hitscan path, then removed from the live CombatShot graph.
+
+### Files
+
+- `Content/Combat/BP_CombatShot`, `BP_CombatFX`, `BP_CombatDirector`
+- `Content/ThirdPerson/Blueprints/BP_ThirdPersonCharacter`
+- `Content/Combat/BP_HostileNPC`
+- `Content/Pedestrians/BP_Pedestrian`
+- `Content/Combat/FX` materials, `Content/Combat/Physics` materials, `Content/Combat/Audio` impact waves
+- `Config/DefaultEngine.ini` physical surface names
+- Tools used for asset creation, graph writes, compile, and PIE sampling
+
+### Actual tests
+
+- Compile of the realism Blueprints reported failed=0. Director CDO `BloodLevel` is 2. `DebugDamage` stayed false.
+- PIE started on `L_LasVegas_Prototype`. Baseline: unarmed, 25 civilians at 60 health, 3 hostiles, 18 traffic cars, no lemon FX.
+- Key 2 equipped the M1911: slot 1, loaded 8/32, mesh `SM_M1911` on `HandGrip_R`, grip 1.4, 1.1, -0.6.
+- Two civilians were frozen 420 cm ahead, 110 cm apart. A camera-channel trace from the muzzle to the left civilian hit that civilian.
+- One aimed M1911 shot reduced the left civilian from 60 to 42 and raised wounds to 1. The adjacent civilian stayed at 60 with 0 wounds. Ammo went from 8 to 7. No lemon FX remained after the shot.
+- Three more aimed M1911 shots killed the left civilian. Wounds reached 4. The adjacent civilian remained at 60 with 0 wounds. Only one civilian was dead.
+- The death screenshot showed the body briefly above the nearby car during ragdoll start. About three seconds later the pelvis was at Z 20.9 with speed 0, so the body had settled near the ground. The adjacent civilian was still alive and standing.
+- Keys 3, 4, and 5 equipped the revolver, shotgun, and rifle with the expected meshes, grip offsets, handling profiles, and shotgun pellet count 8. Lemon FX stayed at 0.
+- One aimed revolver shot reduced the remaining clustered civilian from 60 to 32. Loaded ammo went from 6 to 5.
+- Traffic car count moved between 15 and 18 during the session. Spawn collision warnings continued.
+
+### Not performed
+
+- Listening checks for fire, reload, impact, and blood audio.
+- Shotgun pellet spread against a cluster, rifle fire against a target, and a dedicated wall-block shot after the camera-channel fix.
+- BloodLevel Off, Low, and High visual comparison.
+- Walk, run, reload, holster, melee, vehicle enter/exit, and conversation regression in this realism session.
+- A user playthrough.
+
+### Remaining issues and manual steps
+
+1. Open `L_LasVegas_Prototype` and press Play. Equip each firearm and check grip, wrists, and two-handed holds while walking, aiming, firing, and reloading. Third-person screenshots from this pass still show the pistol hard to see from behind, and the ADS pose raises the hands high.
+2. Fire at one civilian standing beside another. Confirm only the hit civilian loses health and shows blood.
+3. Fire at a wall with a civilian behind it. Confirm the wall stops the shot.
+4. Fire the shotgun at separated targets and confirm only legitimate pellet hits deal damage.
+5. Defeat a civilian and a hostile. Confirm the fall animation, settle, and ground stain. The ragdoll can still launch upward before it settles.
+6. Recheck punching, blocking, reload, holster, civilian panic, hostile fire, traffic, vehicle enter and exit, seated drivers, and hidden traffic-light lamps.
+7. Physical surface types still need an editor reload or manual assignment before traces can report Concrete through Flesh by enum. Named physical-material assets are already assigned.
+8. Left-hand IK is stored as per-weapon target offsets and is not yet driving a Control Rig or AnimBP IK node.
+9. Blood mist currently uses short-lived mesh spheres rather than Niagara. The look is restrained, but it is not final particle quality.
+10. Traffic spawn collision warnings continue.
+
+Do not mark Milestone 7 complete until the user verifies these improvements. Do not start Milestone 8 without approval. No commit or push was made.

@@ -46,6 +46,8 @@ Las Vegas play now includes a reusable combat layer on the existing character, p
 
 A later Milestone 7 pass replaced the cube and cylinder weapon placeholders with separate M1911, revolver, shotgun, and rifle meshes, added spatial firearm audio, and changed NPC death so the existing fall animation leads into ragdoll. Defeated bodies stay on the ground until the population cleanup rules remove them.
 
-The [development log](DevelopmentLog.md) records the combat architecture, controls, weapon assets, audio, death physics, and test results. Editor Play confirmed distinct weapon meshes in hand, weapon switching, muzzle flashes at the weapon sockets, firing and reload ammo changes, civilian panic, ragdoll settle, body persistence, walking, seated drivers, hidden traffic-light lamps, and Blueprint compiles.
+A later Milestone 7 realism pass replaced cone firearm damage with per-shot hitscan traces, removed the oversized yellow projectile visuals, and added configurable blood, wound, and surface-impact effects. Each firearm keeps its own grip offsets and hold profile. Camera-channel traces now hit characters and stop on solid cover. A single shot damages only the actor actually hit.
 
-Manual gameplay review of weapon placement, firearm audio, death physics, and combat feel is still open. Do not mark Milestone 7 complete, and do not start Milestone 8, until that review is recorded.
+The [development log](DevelopmentLog.md) records the combat architecture, controls, weapon assets, audio, death physics, hitscan damage, blood, surface impacts, and test results. Editor Play confirmed M1911 damage on the aimed civilian only, revolver damage on a second civilian, independent nearby health, no yellow projectile blobs, weapon switching across all four firearms, ragdoll settle after death, and Blueprint compiles.
+
+Manual gameplay review of weapon placement, firearm audio, death physics, blood, and combat feel is still open. Do not mark Milestone 7 complete, and do not start Milestone 8, until that review is recorded.
