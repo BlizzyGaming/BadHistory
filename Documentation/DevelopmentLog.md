@@ -389,3 +389,61 @@ Not performed: a packaged build, `Lvl_ThirdPerson`, licensed weapon-art review, 
 8. Traffic spawn collision warnings continue. Population recovered during Play.
 
 Do not start Milestone 8 without approval. No commit or push was made.
+
+## 2026-12-23 — Milestone 7, weapon models, audio, and NPC death
+
+### What changed
+
+- Replaced the cube and cylinder firearm placeholders with four distinct static meshes: `SM_M1911`, `SM_Revolver`, `SM_Shotgun`, and `SM_Rifle`. Each mesh has a `Muzzle` socket. Player and hostile weapons attach to `HandGrip_R`. Holstered player weapons attach to `pelvis`.
+- Added PBR materials `M_M1911`, `M_Revolver`, `M_Rifle`, `M_ShotgunMetal`, and `M_ShotgunWood`. The shotgun uses separate metal and wood slots. The rifle uses `M_Rifle` on both slots.
+- Added spatial firearm audio under `Content/Combat/Audio`: distinct near and far fire waves, reload stages, empty clicks, and available equip or holster handling waves. `SA_Weapon` is a spatial sphere attenuation with inner radius 280, falloff 4200, and -48 dB at max. `SC_Weapon` limits concurrent weapon sounds to 4.
+- `BP_Weapon` and the child Blueprints `BP_Weapon_M1911`, `BP_Weapon_Revolver`, `BP_Weapon_Shotgun`, and `BP_Weapon_Rifle` now store mesh, material, sound, socket, attenuation, and holster references. Live firing still uses the existing character and hostile slot logic so damage, ammo, accuracy, recoil, and reload durations stay unchanged.
+- Fire, reload, empty, equip, and holster sounds play with `PlaySoundAtLocation` only for the matching action. Fire pitch is randomized slightly. Reload start, mid, and finish sounds are timed from `ReloadTime`. Holster and weapon switching remain blocked while reloading, so reload audio is not left running after an interrupt.
+- Muzzle flashes spawn from the equipped mesh `Muzzle` socket.
+- Civilian and hostile death still play the existing fall clips `MM_Death_Front_02` and `MM_Death_Front_01`. After about 0.92 to 0.95 seconds the mesh stops animation, switches to the Ragdoll profile, simulates physics, and settles with gravity. The earlier freeze came from single-node death playback ending while physics stayed off.
+- Dead NPCs keep `bDead`, stop movement, and do not return to locomotion. `BP_WalkRoute` releases a dead resident without destroying the body so a new walker can spawn. `BP_CombatDirector` still removes dead bodies only when they are farther than `CleanupRange` 4800 and not recently rendered. Extra bodies above `MaxBodies` 10 can be removed when they are farther than `MinBodyRange` 1600 and not recently rendered.
+
+### Assets, sources, and licensing
+
+- Handgun mesh and PBR maps: loafbrr pistol, OpenGameArt. The downloaded README lists Creative Commons Attribution 1.0. Credit loafbrr.
+- Revolver mesh and PBR maps: loafbrr revolver, OpenGameArt. The downloaded README lists CC0. Credit loafbrr.
+- Rifle mesh and PBR maps: loafbrr AK, OpenGameArt, used as a 1976-plausible semi-automatic rifle stand-in. The downloaded README lists Creative Commons Attribution 1.0. Credit loafbrr.
+- Shotgun mesh: MikeMoon Remington 870, CC0. The source `rem870.jpg` texture was missing, so the shotgun uses solid metal and wood PBR materials.
+- Firearm audio: Free Firearm Sound Library, CC0, from `buddingmonkey/FreeFirearmsSFXLibrary`. Near and far shots plus handling waves were prepared from the library masters.
+- No paid assets or plugins were added.
+
+### Files and assets modified
+
+- Meshes, textures, and materials under `Content/Combat/Weapons`.
+- Sound waves, `SA_Weapon`, and `SC_Weapon` under `Content/Combat/Audio`.
+- `BP_ThirdPersonCharacter`, `BP_HostileNPC`, `BP_Pedestrian`, `BP_WalkRoute`, `BP_CombatDirector`, `BP_Weapon`, and the four weapon child Blueprints.
+- Development roadmap, development log, and project overview.
+
+### Testing
+
+Editor Play on `L_LasVegas_Prototype`. These are Play-in-Editor checks. Firearm audio was not heard in this environment. The user has not yet verified the pass in gameplay.
+
+- The player started unarmed. Key 2 equipped `SM_M1911` on `HandGrip_R` at 8/32. Aim screenshots showed a pistol mesh in the right hand. Firing reduced ammo from 8 to 7, then 6, 5, and 4. A muzzle flash spawned 0.9 cm from the M1911 muzzle socket. Two civilians entered reaction code 5. Reload restored 8/28.
+- Key 3 equipped `SM_Revolver` at 6/24. Key 4 equipped `SM_Shotgun` at 5/20. Aim screenshots showed a wood-and-metal pump shotgun in the right hand. Key 5 equipped `SM_Rifle` at 20/60. Aim screenshots showed a wood-furniture rifle. Rifle fire reduced ammo to 19/60, and a muzzle flash spawned 1.2 cm from the rifle muzzle socket.
+- H holstered the rifle onto `pelvis` and kept 19/60. A later empty shotgun trigger left loaded ammo at 0 and reserve at 20.
+- A civilian killed near the start played the fall response, then ragdolled. The body stayed on the ground with pelvis height about 25, speed 0, and `MOVE_NONE`. The body remained visible while the player walked away at 600 cm/s. Walk routes were not holding the dead resident.
+- An armed hostile killed beside the east avenue kept the fall clip, then ragdolled. A screenshot showed the body on the pavement while the other hostiles remained standing. After the player respawned at the start, that far body was eligible for the existing distance cleanup.
+- After the polish pass, 18 traffic cars kept seated drivers with seat Z not high, three traffic-light lamps stayed hidden, and on-foot boom length remained 400 with FOV 90.
+- These Blueprints compiled: character, controller, pedestrian, walk route, population, city mode, street HUD, hostile, combat director, weapon parent and children, combat FX, combat test area, traffic car, traffic manager, and Silverline. Compile failures: 0.
+
+Not performed: listening checks for fire, reload, empty, and NPC gunfire; vehicle enter and exit during this pass; a packaged build; and a manual playthrough by the user.
+
+### Remaining issues and manual steps
+
+1. Open `L_LasVegas_Prototype` and press Play. Equip each firearm with 2 through 5. Confirm the models sit in the right hand, switch cleanly, and holster on the hip or back.
+2. Fire, reload, and dry-fire each weapon. Confirm the four firearms sound different, nearby shots are louder than distant shots, and civilians still panic.
+3. Defeat a civilian and a hostile. Confirm the existing fall animation plays, the body settles onto the ground, and the NPC does not stand up or resume walking.
+4. Leave a body in view, then walk far enough away that cleanup can remove unseen bodies. Confirm bodies are not removed immediately in front of the player.
+5. Recheck punching, blocking, aiming, vehicle enter and exit, seated drivers, pedestrian walking, and hidden traffic-light lamps.
+6. Shotgun, rifle, and holster offsets may still need a small editor tweak after visual review. The shotgun still lacks its original texture sheet.
+7. Reload audio is timed from reload duration rather than animation notifies.
+8. Shotgun and rifle equip currently reuse the M1911 handling wave because dedicated long-gun equip files were not in the imported set.
+9. Ragdoll bodies can still clip a limb into the road, and the death capsule stays at the original actor location while the mesh settles.
+10. Traffic spawn collision warnings continue.
+
+Do not mark Milestone 7 complete until the user verifies these improvements. Do not start Milestone 8 without approval. No commit or push was made.

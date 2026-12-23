@@ -42,8 +42,10 @@ A later Milestone 6 pass fixed two more bugs. Vehicle mouse look could orbit lef
 
 ## Milestone 7 — Combat and weapons
 
-Las Vegas play now includes a reusable combat layer on the existing character, pedestrian, and traffic systems. The player can punch, block, equip period-style placeholder firearms, aim, fire, reload, and fight hostile NPCs spawned beside the east avenue. Health and damage are shared by the player, civilians, and hostiles. Civilians panic and flee from gunfire, melee, and an armed player. Civilian drivers stop, yield, or leave a danger area, then return to normal traffic.
+Las Vegas play now includes a reusable combat layer on the existing character, pedestrian, and traffic systems. The player can punch, block, equip distinct 1970s-style firearms, aim, fire, reload, and fight hostile NPCs spawned beside the east avenue. Health and damage are shared by the player, civilians, and hostiles. Civilians panic and flee from gunfire, melee, and an armed player. Civilian drivers stop, yield, or leave a danger area, then return to normal traffic.
 
-The [development log](DevelopmentLog.md) records the combat architecture, controls, placeholder assets, and test results. Editor Play confirmed punching, blocking, M1911 equip/holster/reload, aiming camera, firing, wall-blocked shots, hostile defeat, player respawn, civilian panic, traffic reactions, combat HUD, vehicle enter/drive/exit with weapon state preserved, seated drivers, pedestrian walk cycles, hidden gray light spheres, and Blueprint compiles.
+A later Milestone 7 pass replaced the cube and cylinder weapon placeholders with separate M1911, revolver, shotgun, and rifle meshes, added spatial firearm audio, and changed NPC death so the existing fall animation leads into ragdoll. Defeated bodies stay on the ground until the population cleanup rules remove them.
 
-Manual gameplay review of combat feel, animation quality, and the remaining weapon categories is still open. Do not start Milestone 8 until that review is recorded.
+The [development log](DevelopmentLog.md) records the combat architecture, controls, weapon assets, audio, death physics, and test results. Editor Play confirmed distinct weapon meshes in hand, weapon switching, muzzle flashes at the weapon sockets, firing and reload ammo changes, civilian panic, ragdoll settle, body persistence, walking, seated drivers, hidden traffic-light lamps, and Blueprint compiles.
+
+Manual gameplay review of weapon placement, firearm audio, death physics, and combat feel is still open. Do not mark Milestone 7 complete, and do not start Milestone 8, until that review is recorded.
