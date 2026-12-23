@@ -560,3 +560,77 @@ Do not mark Milestone 7 complete until the user verifies these improvements. Do 
 8. `CharacterHandlingStyle` is present and defaults to 0. Unique Ryan Parker and Vincent Cross hold graphs are not authored yet.
 
 Do not mark Milestone 7 complete until the user verifies these improvements. Do not start Milestone 8 without approval. No commit or push was made.
+
+## 2026-12-23 — Milestone 7, critical combat system repair
+
+### What changed
+
+- Audited movement, input, hold montages, hitscan damage, and NPC health before editing. `BP_ThirdPersonCharacter` never set `MaxWalkSpeed`. The Character Movement default was 600, which is the jog sample on `BS_Idle_Walk_Run`. WASD therefore always ran. No Left Ctrl or sprint mapping existed. Combat hold treated speed above 350 as a jog.
+- Made the player tick the single movement authority. `WalkSpeed` is 300, `RunSpeed` is 600, and `AimWalkSpeed` is 180. Left Ctrl sets `bRunning` unless the player is aiming. Releasing Left Ctrl restores walking immediately. Equip, fire, reload, switch, and holster do not set running.
+- Hold montages now choose walk or jog from `bRunning`, loop, and refresh when Ctrl is pressed or released. Walk speed 300 matches the walk animation sample. Run speed 600 matches the jog sample.
+- Left-hand IK weight is 1.0 on all four firearms. The shotgun `LeftGrip` socket was unreachable: it sat 67 cm from the left shoulder, and the arm is 55 cm long. The socket moved from X 14 to X 1 so the supporting hand can reach the forend. Idle, aim, and fire samples then put the left hand within 1 cm of that socket.
+- Damage traces already applied full weapon damage. Civilians had 60 health and hostiles had 80, so an 18-damage M1911 needed four or five hits. Civilian health is now 40 and hostile health is 44. Weapon damage is M1911 22, revolver 30, shotgun 48 total across 8 pellets, and rifle 22.
+- Hitscan, independent NPC health, wall blocking, blood, impact effects, ammo, holster, melee, falling animation, and ragdoll were left in place.
+
+### Files
+
+- `Content/ThirdPerson/Blueprints/BP_ThirdPersonCharacter`
+- `Content/Pedestrians/BP_Pedestrian`
+- `Content/Combat/BP_HostileNPC`
+- `Content/Combat/Weapons/Meshes/SM_Shotgun`
+- Tools used for Blueprint repair, PIE movement, hold, damage, and regression checks
+
+### Actual tests
+
+- Before the repair, armed WASD ran at 600 and Left Ctrl did nothing. Civilian health was 60 and hostile health was 80.
+- After the repair, unarmed and armed idle stayed at max speed 300 with `bRunning` false. WASD walked near 300. Left Ctrl raised max speed to 600 and `bRunning` true. Releasing Ctrl restored max speed 300 and walking. Aiming while W was held used max speed 180 and speed 180. Releasing aim restored walking. Fire, reload, switch, and holster while walking did not set running.
+- Hold screenshots were taken for idle, aim, walk, fire, and reload. M1911 idle left-grip distance was 0.15 cm. Revolver idle was 0.16 cm. Rifle idle was 0.08 cm. After the shotgun socket move, shotgun idle was 0.09 to 0.62 cm, aim 0.29 cm, and fire 0.17 cm. Shotgun walk still measured 10.21 cm because the walk pose pushed the target past arm reach. Reload disables left-hand IK so the reload clip can move the hands.
+- M1911 cluster: aimed civilian 40 to 18, adjacent civilian stayed 40. Missed M1911 shot left the nearby civilian at 18. Wall-blocked revolver shot left the civilian behind the wall at 40.
+- M1911 civilian 40, first hit applied 22, second hit defeated in 2 shots. M1911 hostile 44, two hits of 22. Revolver civilian 40 to 10 then defeat in 2 hits. Revolver hostile 44 to 14 then defeat in 2 hits. Rifle civilian and rifle hostile each took two 22-damage hits. Shotgun civilian and shotgun hostile each died from one solid blast.
+- Defeated civilians and hostiles entered ragdoll and settled. Sampled pelvis heights were 13.5 to 34.4 with speed 0. The death screenshot showed bodies on the ground.
+- Unarmed punch reduced a civilian from 40 to 28. The other civilian stayed at 40. Right Mouse set blocking. F entered the nearest Silverline and F exited back to the character.
+
+### Not performed
+
+- A user playthrough.
+- Listening checks for fire, reload, impact, and blood audio.
+- Hostile NPC fire against the player in this repair session.
+- Vehicle camera pitch, seated traffic drivers, and hidden traffic-light lamps in this repair session.
+- Finger-wrap close-ups. Current screenshots show overall hold pose, not finger contact.
+
+### Remaining issues and manual steps
+
+1. Open `L_LasVegas_Prototype` and press Play. Equip each firearm. Confirm WASD walks, Left Ctrl runs, and releasing Ctrl walks again. Repeat while aiming, firing, reloading, switching, and holstering.
+2. Inspect each firearm from the side, rear, and three-quarter views while idle, aiming, walking, firing, and reloading. Idle still uses ADS clips because non-ADS pistol and rifle idle clips are not in the project. The shotgun still uses the rifle hold clips because no shotgun-specific clips are in the project. Finger wrap and wrist angle still need a user review.
+3. Fire each firearm at a civilian and a hostile. Confirm about two hits for the M1911, revolver, and rifle, and that a solid shotgun blast is stronger.
+4. Fire at one civilian beside another, fire a miss, and fire at a wall with a civilian behind it.
+5. Defeat a civilian and a hostile. Confirm the existing fall animation and ragdoll settle.
+6. Recheck punching, blocking, reload, holster, traffic, and Silverline enter and exit.
+7. Blood and impact effects remain short-lived mesh spheres and decals, not final Niagara quality.
+8. Traffic spawn collision warnings continue.
+
+Do not mark Milestone 7 complete until the user verifies these repairs. Do not start Milestone 8 without approval. No commit or push was made.
+
+## 2026-12-23 — Milestone 7 follow-up: armed movement after release and reversed support arm
+
+This supersedes the movement and grip conclusions above. The first checks measured a speed cap while moving and distance to a socket. Neither test established that the capsule stopped after key-up or that the hand faced the correct way.
+
+### Reproduction and changes
+
+- In `L_LasVegas_Prototype` PIE, releasing W left acceleration at zero but the capsule still advanced at 322.5 cm/s with a handgun or 304.3 cm/s with a long gun. `ABP_Unarmed` accepts root motion from montages. Both families' walk and jog clips supplied it, and the previous velocity-based hold loop kept the montage alive.
+- `BP_ThirdPersonCharacter` now uses input acceleration and actual horizontal speed for the moving/idle transition. Running requires movement input, Left Ctrl currently down and no aim. The hold changes on gait transitions instead of periodically restarting. Holster and switching to unarmed stop the armed slot. Equip, reload and recoil have priority over the loop.
+- New `Content/Combat/Anims/Armed_{Pistol,Rifle}_{Walk,Jog,Fire}` copies keep the source assets intact. Walk and jog lock the root in place and use rates matched to the configured speeds. Fire plays the full source pose because its slot replaces the hold; an additive-only recoil in that slot used the unarmed pose as its base. No changes to Enhanced Input or the shared animation Blueprint.
+- `Content/Combat/Rigs/CR_WeaponHold`: the old full-transform goal replaced the animated wrist rotation with identity. The long-gun solver now uses the current wrist orientation, the animated elbow as its pole and a wrist target relative to the current right hand. The mannequin's left bend axis is **−Y**. Using +Y rolled the shotgun upper arm to +153° versus −32° authored; the corrected sample was −27°. The wrist and palm are different points.
+- `Content/Combat/Weapons/Meshes/SM_M1911`: levelled the tilted barrel through the attachment profile, moved grip and muzzle sockets, and seated the detached magazine island that appeared across the left hand. `SM_Revolver`: fitted the grip and muzzle to its own handle and barrel. Both use the pistol animation's two-hand clasp with no extra wrist constraint.
+- `SM_Shotgun`: placed the wrist under the pump at local (−7, −5, 3.4) cm. `SM_Rifle`: moved the primary hand off the stock and the support hand forward of the magazine, wrist (23, −5, 6.3) cm. Both have individual `Grip`, `LeftGrip`, `SupportWrist` and `Muzzle` sockets. The solver releases during reload and equip.
+- Editor tools: `AuditArmedPose.py`, `MeasureGripMeshes.py`, `BuildSupportWrist.py`, `RepairArmedMotion.py`, `SeatM1911Magazine.py`. The last two are one-time migrations, not startup scripts. No damage, health, fall, ragdoll, traffic, vehicle or camera asset changes in this follow-up.
+
+### Play checks and remaining review
+
+- `CheckArmedPose.py` repeated release checks. `InspectGripSource.py` and `InspectGripAxes.py` compared the authored and solved arm. `VerifyWeaponHands.py` exercised the actual number keys 2–5 on the prototype sidewalk. An early screenshot run was discarded: editing the boom with editor properties rebuilt the PIE components. The repeat used FOV only and checked that the weapon remained attached.
+- All four: 0 cm/s equipped at rest, 300 with W, 600 with W+Left Ctrl, 180 with aim held over those keys, 600 on aim release with Ctrl still held, 300 on Ctrl release, 0 after W release. No displacement between stopped and Ctrl-only samples. No root motion at the sampled states. A second walking sequence fired, reloaded, holstered, redrew and switched guns at 300, then returned to 0 on key-up. Ammo dropped by one and refilled on reload for each weapon.
+- Inspected left and three-quarter views of all four grips in PIE (`Saved/ArmedHands.png`). No forced identity wrist rotation. The long-gun wrist reached `SupportWrist` within the 0.1 cm measurement precision during the sampled holds. This is **not** a finger-contact test. The palm marker moves with the fingers and wrist; gaps up to 5.7 cm from the nominal `LeftGrip` marker were measured during recoil.
+- `WatchArmedActions.py` captured A movement from the side (300 walking, 600 running), aim, slowed firing and reload on each firearm (`Saved/ArmedActions.png`). The game camera moved behind the player for aim and firing, so those images do not fully show finger placement. The first switch to rifle during shotgun reload was rejected; the rifle was captured separately after reload. The repeatable tool now waits for reload completion.
+- Muzzle regression in PIE: M1911 and rifle (22 each) gave civilian 40 → 18 → 0, hostile 44 → 22 → 0; revolver (30) gave 40 → 10 → 0 and 44 → 14 → 0. Shotgun (48 across 8 pellets) gave 40 → 0 and 44 → 0 at close range. Death flags set at zero. Rifle hostile used a fresh Play session because the first three guns exhausted the map's hostiles. This pass did not separately validate the fall-to-ragdoll timing.
+- Cluster: one M1911 shot took the target from 40 to 18 with one wound; neighbour remained at 40 with no wounds. Discarded the subsequent miss check in that same scene: the staged neighbour was at 18 by the next test and the shot path wasn't recorded. Repeated on a clean map: the deliberate miss spent one round and all 26 civilians remained at full health. A revolver shot into the wall left the civilian behind it at 40, zero wounds.
+- For manual verification, press Play in `L_LasVegas_Prototype`, move to clear pavement and try 2, 3, 4 and 5. Repeat the key sequence above, then release W **before** Ctrl and wait several seconds. Repeat while switching guns and tapping H twice. Orbit the left side before aiming, check the thumb and elbow during movement, and watch the support hand return after R. The test clips are full-body; check foot sliding through recoil/reload at foreground frame rate. Dedicated relaxed pistol/rifle idles and shotgun-specific handling clips are still absent. Shotgun uses the rifle family; revolver uses the pistol family. Milestone 7 remains open for the user's gameplay review.
