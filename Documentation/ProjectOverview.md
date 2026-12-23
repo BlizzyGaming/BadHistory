@@ -16,6 +16,8 @@ The editor and game start in `/Game/ThirdPerson/Lvl_ThirdPerson`. In the Content
 
 Press Play, click inside the game view, then try WASD, mouse look and Space. Press Esc to stop. Record any issues in the [development log](DevelopmentLog.md).
 
+For Las Vegas, open Content → LasVegas → Maps → `L_LasVegas_Prototype`. Pedestrians walk the sidewalks. Civilian traffic uses the road lanes. On foot, approach a pedestrian until “Press E to Talk” appears, then press E. Vehicle controls are unchanged: F to enter or exit a parked Silverline, and H for the horn.
+
 ## Version control
 
 Keep the project descriptor, Config and all Content together, including external actors and objects. Git LFS handles binary assets when staged. Generated files in Saved and Intermediate stay local. On a new computer, install Git LFS before cloning and run `git lfs pull` inside the clone before opening the editor.

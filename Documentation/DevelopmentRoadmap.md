@@ -19,3 +19,23 @@ For sign-off, enter at Lucky Slice with F, accelerate with W, steer with A/D, st
 ## Milestone 3 — Pedestrian interaction
 
 After vehicle sign-off, place one pedestrian near a safe sidewalk. Test a short greeting on foot, suppress it while driving and repeat after parking. Keep story progression out of this test.
+
+## Milestone 4 — Vehicle handling refinements
+
+Steering, handbrake and rear-grip changes are recorded in the [development log](DevelopmentLog.md). Hands-on driving review from Milestone 2 remains open.
+
+## Milestone 5 — Pedestrians and NPC interactions
+
+Las Vegas play now uses civilian pedestrians on sidewalk routes. Walkers spawn out of the player's immediate view, follow navigation, pause, and vary pace, mesh and greeting. On foot, approach a pedestrian until “Press E to Talk” appears, press E, then walk away to end the conversation. Driving suppresses the prompt. Horns, close passes and bumps make nearby pedestrians step aside. Mission NPCs, combat, police and story scenes are outside this milestone.
+
+Headless gameplay checks passed for spawning, walking, talking, walk-away, vehicle entry and exit, horn reactions and bump reactions. The user later reported that Milestone 5 gameplay testing was complete. Detailed visual notes from that session were not included in the report.
+
+## Milestone 6 — Civilian traffic and AI driving
+
+Las Vegas play now includes civilian traffic on the existing road grid. `BP_CityMode` still starts pedestrians and the three Silverline cars, and it also starts `BP_TrafficManager`. About 18 AI cars spawn away from the player, follow right-hand lanes, choose straight, left or right exits, stop for Strip lights and avenue stop signs, and yield to nearby vehicles and pedestrians. Driver personality changes cruise speed, following gap and patience. Parked Silverlines remain the cars the player can enter.
+
+The [development log](DevelopmentLog.md) records the lane graph, traffic rules, spawn settings and test results. Headless checks confirmed spawning, lane following, a straight intersection exit, a turn, light cycling, pedestrian reactions and a stable car count.
+
+Manual play then found two visual bugs. Civilian drivers stood through the car roofs, and pedestrians slid without walk cycles. Those bugs are fixed: drivers now use a seated placeholder pose on configurable seat offsets, and pedestrians use `ABP_NPCLocomotion` driven by actual ground speed. Editor Play confirmed seated drivers, idle/walk/flee locomotion, traffic reactions, and player idle animation.
+
+A later Milestone 6 pass fixed two more bugs. Vehicle mouse look could orbit left and right but not up or down, because `IMC_Vehicle_MouseLook` mapped only Mouse X. The chase camera now also pitches from Mouse Y, with limits of -35 to 25 degrees. Floating gray spheres were the unmaterialed traffic-light placeholders at the three Strip intersections. Those spheres stay hidden unless `DebugVisuals` is enabled on `BP_TrafficManager` or `BP_TrafficLight`. Editor Play confirmed vertical and horizontal vehicle look, enter and exit, on-foot look, driving, seated drivers, pedestrian idle/walk/run, talk with E, vehicle reactions, traffic spawning, hidden light spheres, and Blueprint compiles. The original third-person map, packaged build, and a full manual mouse-feel review are still open. Do not start Milestone 7 until that review is recorded.

@@ -48,7 +48,7 @@ Save any open editor work and restart Unreal so the Chaos Vehicles plugin and ma
 | W / S | Accelerate / brake, then hold to reverse |
 | A / D | Steer left / right |
 | Left Shift | Handbrake |
-| Mouse X | Orbit the chase camera horizontally |
+| Mouse X / Mouse Y | Orbit the chase camera horizontally and vertically |
 | H / L | Horn / toggle headlights |
 | R | Recover to a clear road on the prototype grid |
 | Esc | End the session |
@@ -113,3 +113,193 @@ Start a fresh Play session in L_LasVegas_Prototype. Enter with F. At walking spe
 - Kept 6,000 Nm rear handbrake torque. SlideBlend ramps in at 7/s and out at 2.6/s. Rear grip on wheels 2 and 3 goes from 4.0 to 2.96 straight or 0.95 at full steering below 1,600 cm/s. The steering-related reduction tapers through 2,900 cm/s. Full restoration takes up to 0.39 s. Front grip and steering remain unchanged.
 - Headless 60 Hz trials on a temporary copy of the Vegas map measured about 34 MPH to near rest in 2 seconds. The revised straight stop is longer than the original. A short steering and handbrake pulse increased heading change from 28° to 42°. At about 57 MPH a longer turn reached 28° of sideslip and stayed upright, but ran wide into scenery after release. Space did not trigger the brake. Grip returned to baseline. Final Blueprint and mapping checks passed with zero errors and warnings.
 - Start a new Play session. Review the HUD and skid sound, try short Left Shift taps with steering in an open lot and check on-foot controls after exit. Visual feel and sprint behavior were not tested interactively.
+
+## 2026-12-23 — Milestone 5, pedestrians and NPC interactions
+
+### What changed
+
+- Kept the existing character, camera, input, vehicle and prototype map systems. `L_LasVegas_Prototype` now uses `BP_CityMode`, a child of `BP_VegasMode`, so the three Silverline cars still spawn. `BP_CityMode` also spawns `BP_Population`. `BP_StreetHUD` draws the talk prompt and greeting on top of the driving HUD.
+- Added civilian pedestrians in Content/Pedestrians: `BP_Pedestrian`, `BP_WalkRoute` and `BP_Population`. Walkers use the existing mannequin meshes and unarmed animation Blueprint, random Quinn or Manny bodies, paint tint, walk pace from 108 to 172 cm/s, and one of four greeting personalities. `NpcRole` is 0 for civilians so later mission characters can reuse the same pawn.
+- Routes cover the Strip sidewalks and nearby district sidewalks. Each route keeps at most one resident. Spawn requires a navigation projection, at least 950 cm from the player, and either more than 3,400 cm away or outside the camera view. Distant unrendered residents beyond the cull range are removed.
+- Pedestrians walk between route ends, pause, and recover if they stop making progress. RVO avoidance is enabled. Mesh animation ticks only while rendered. A standing pedestrian within 420 cm looks toward the player on foot.
+- On foot, the nearest visible pedestrian within 270 cm shows “Press E to Talk”. E starts a short personality line, stops that walker and turns them toward the player. A second E during the same conversation is ignored. The conversation ends after 4.25 seconds, if the player walks beyond 395 cm, or if a vehicle impact interrupts it. Talking is unavailable while driving.
+- Pedestrians step aside when the player walks into them, when a driven car approaches, when the horn sounds within 1,550 cm, and when a car hits or brakes hard nearby.
+
+### Tuning
+
+Open the Blueprint class defaults:
+
+| Asset | Setting | Default |
+| --- | --- | --- |
+| BP_Pedestrian | PauseMin / PauseMax | 1.6 / 7.0 s |
+| BP_Pedestrian | LookRange | 420 cm |
+| BP_WalkRoute | MinSpawnDistance | 950 cm |
+| BP_WalkRoute | ViewSpawnDistance | 3,400 cm |
+| BP_Population | PromptRange | 270 cm |
+| BP_Population | TalkDuration | 4.25 s |
+| BP_Population | TalkLeaveRange | 395 cm |
+| BP_Population | StripCount / DistrictCount | 16 / 12 |
+
+### Automated checks
+
+- Compiled the pedestrian, vehicle and third-person Blueprints in the open editor. Defaults matched the table above. Mesh tick was `ONLY_TICK_POSE_WHEN_RENDERED` and RVO avoidance was on.
+- Rechecked prototype navigation. Nine of the original ten sidewalk queries succeeded. The east-side query from `(1600, -3600, 13)` to `(1600, -1500, 13)` failed because that sample height missed the mesh. Nearby queries at Z 111, including `(1600, -3500)` to `(1600, -1600)` and `(1650, -3600)` to `(1650, -1800)`, succeeded. Play sessions spawned and moved pedestrians on the east sidewalk.
+- Headless play on a temporary prototype copy spawned 24 pedestrians, later 25. Walk paces and personalities varied. Some walkers were moving and some were standing. The nearest route to the player start stayed empty while the player stood there. WASD moved the character. F entered and exited a Silverline.
+- A follow-up headless run teleported the player next to a spawned pedestrian. The caption became “Press E to Talk”, E started “Take a hike, wise guy.”, Talking became true, and a second E left the same line in place. Teleporting away cleared Talking. Walking into a pedestrian set reaction code 1. Entering the car cleared the talk caption. A moving car near pedestrians set reaction code 4.
+- A stopped-car horn test set reaction code 2 on nearby pedestrians. After exit, the prompt returned and E started “They put a new sign up at the Comet.”
+- `L_LasVegas_Prototype` loaded `BP_CityMode_C`. `Lvl_ThirdPerson` loaded `BP_ThirdPersonGameMode_C`. The prototype map file was not rewritten. Temporary playtest maps were removed.
+- Headless runs could not bind MCP port 8000 because the editor already owned it. Gameplay still ran. No rendered play, audio check or packaged build was performed.
+
+### Manual review still needed
+
+1. Open `L_LasVegas_Prototype` and press Play. Confirm pedestrians appear on sidewalks rather than directly in front of the camera, then walk the Strip and watch walking, pauses and avoidance.
+2. Approach a walker until “Press E to Talk” appears. Press E, read the line, press E again, then walk away. Repeat with a second pedestrian.
+3. Enter a car, confirm the talk prompt stays hidden, honk near walkers, drive past them, park, exit and talk again.
+4. Check mannequin animation, look-at, caption placement, and that the original third-person map still plays with the old game mode.
+5. Vehicle handling review from earlier milestones is still open.
+
+### User-reported gameplay testing
+
+The user later reported that Milestone 5 was implemented and gameplay tested. The request did not include separate notes on animation, look-at, HUD placement or crowd feel. Those visual items remain unrecorded here.
+
+Next milestone after that report: civilian traffic and AI driving. Combat, police, missions and story scenes stay out of scope.
+
+## 2026-12-23 — Milestone 6, civilian traffic and AI driving
+
+### What changed
+
+- Kept the existing character, camera, input, vehicle, pedestrian and prototype map systems. `L_LasVegas_Prototype` still uses `BP_CityMode`. That mode now also spawns `BP_TrafficManager` at play start. Parked `BP_Silverline` cars remain the enterable vehicles. Traffic cars inherit `BP_VehicleAdvSportsCar` and do not auto-possess the player.
+- Added Content/Traffic: `BP_TrafficLane`, `BP_TrafficLight`, `BP_StopSign`, `BP_TrafficCar` and `BP_TrafficManager`. The manager builds a runtime lane graph for the current 3-by-3 road grid: 48 directed lanes, right-hand offsets, Strip lights at the three Strip intersections, and stop signs at the six avenue intersections. Each intersection lane can continue straight or turn. Dead-end stubs U-turn. `VehicleRole` is 0 so later police, taxi or mission cars can reuse the same driving pawn.
+- Traffic cars use Chaos throttle, brake and steering. Personalities 0–3 map to cautious, normal, impatient and aggressive cruise speeds, following gaps and horn patience. Paint tint and Quinn or Manny driver meshes vary when those assets allow it. Only the existing sports-car model was available.
+- Cars slow for turns and intersection approaches, stop on red, creep on yellow, stop at stop signs, follow the car ahead, yield at crossings when a pedestrian is nearby, honk after waiting, reverse or recover if stuck, and despawn if overturned or stuck out of view. Distant cars tick less often.
+- Pedestrians reuse reaction codes 2, 3 and 4 for AI horns, approaching cars and nearby impacts, then use the existing step-aside movement. Conversations stay on the Milestone 5 path.
+- No paid assets or plugins were added. Traffic lights are sphere placeholders and stop signs are cube placeholders because the prototype had no existing signal assets.
+
+### Tuning
+
+Open the Blueprint class defaults:
+
+| Asset | Setting | Default |
+| --- | --- | --- |
+| BP_TrafficManager | MaxActive / TargetCount | 20 / 18 |
+| BP_TrafficManager | MinSpawnDistance | 4,200 cm |
+| BP_TrafficManager | ViewSpawnDistance | 6,800 cm |
+| BP_TrafficManager | CullRange | 17,500 cm |
+| BP_TrafficManager | SpawnHeight | 68 cm |
+| BP_TrafficLight | CycleNS / CycleEW | 8.0 / 8.0 s |
+| BP_TrafficCar | Personality cruise speeds | 760 / 940 / 1,120 / 1,280 cm/s |
+
+Spawn prefers Strip and nearby lanes, stays outside the minimum distance, and skips points in front of the camera unless they are beyond the view distance. A raised sphere trace rejects occupied spawn points. Cars beyond the cull range and not recently rendered are removed.
+
+To extend the city, add lane actors or regenerate the manager graph from an updated road table, then connect `Next0`–`Next2`. Keep right-hand offsets and intersection insets.
+
+### Automated checks
+
+- Compiled the traffic, pedestrian, vehicle and third-person Blueprints in the open editor. All reported success. Manager defaults matched the table above. Traffic cars had player and AI auto-possess disabled. `BP_CityMode` still spawned population and now also spawned the traffic manager. The pedestrian graph still contained the traffic reaction path.
+- Offline lane-table checks found 48 lanes, no missing exits, straight and turn connections at the 36 intersection approaches, and U-turns on the 12 dead-end stubs. An earlier 1,800 cm connection radius missed the 2,300 cm straight exits; the saved graph uses 2,500 cm.
+- Headless play on a temporary prototype copy spawned 18 cars, 3 lights, 6 stop signs, 3 Silverlines and the existing pedestrians. Personalities and cruise speeds varied. Active count stayed 18. One car continued north on the Strip from lane 8 onto lane 10. Another car turned from the eastbound Y −12,400 street onto the southbound east avenue. Lights advanced from phase 0 to phase 2. Pedestrians set reaction codes 3 and 2 while the player remained on foot. The three Silverlines stayed present. The player pawn stayed `BP_ThirdPersonCharacter`. Two traffic spawn attempts failed collision checks and the manager kept the target count. No Blueprint runtime errors were logged.
+- Headless Delay nodes did not wait, so the scripted stand-in-lane, F enter, H horn and drive steps were not a reliable interaction test. Yellow phases were not captured in the samples. Stop-sign holds, player obstruction, player horn response, collision recovery, stuck recovery, rendered driving, audio and a packaged build were not verified. Temporary playtest maps were removed. The prototype map had no leftover probe actor.
+
+### Manual review still needed
+
+1. Open `L_LasVegas_Prototype` and press Play. Confirm cars appear away from the camera, stay in lanes, and do not spawn inside other cars or buildings.
+2. Watch a Strip light cycle. Confirm cars stop on red, wait or creep on yellow, and proceed on green when the intersection is clear. Watch an avenue stop sign for a full stop.
+3. Stand in a lane and confirm nearby cars slow or stop, then honk if blocked. Drive a Silverline, brake in front of traffic, and honk with H.
+4. Walk near a crossing and confirm cars yield and pedestrians still step aside, talk with E, and keep sidewalk routes.
+5. Check driver meshes, placeholder lights and signs, traffic density, and that the original third-person map still plays with the old game mode.
+6. Vehicle handling review from earlier milestones is still open.
+
+Known limits: only the modern sports-car placeholder exists; lights and signs are simple shapes; cars stop and recover rather than overtaking; edge lanes U-turn. Police, pursuits, taxis, parked traffic, theft and wanted responses are not in this milestone.
+
+Next milestone after this review: only after the traffic pass is accepted. Do not start Milestone 7 without approval.
+
+## 2026-12-23 — Milestone 6 animation and seating bug fixes
+
+### Bugs
+
+Manual gameplay found two visual failures after civilian traffic was added.
+
+1. AI drivers stood upright and stuck through the roofs of moving traffic cars.
+2. Pedestrians slid across the sidewalks with no walk cycle.
+
+### Root causes
+
+- `BP_TrafficCar` spawned a mannequin mesh at `(18, -32, 62)` with scale `0.72`, no seat rotation, no collision disable, and no animation. The mesh stayed in the default standing pose, so the head sat well above the sports-car roof at Z 121.
+- The player vehicle path hides the character, so there was no existing seated driver to copy. The project and engine content had no sit or drive animation.
+- Pedestrians already used `ABP_Unarmed`. That Animation Blueprint sets `ShouldMove` only when ground speed is above a threshold **and** current acceleration is non-zero. AI `MoveToLocation` produced matching velocity, but the acceleration check left `ShouldMove` false, so the idle state played while the capsule moved. BeginPlay also swapped some meshes to Quinn without reinitializing the Animation Blueprint. Mesh tick was `ONLY_TICK_POSE_WHEN_RENDERED` with update-rate optimizations on.
+
+### What changed
+
+- Added `Content/Traffic/MM_DriverSit`, a seated placeholder baked from `MM_Idle` on `SK_Mannequin`. No paid assets or plugins were added.
+- Traffic cars now attach a visible driver to the vehicle mesh, face yaw `-90`, use `SeatOffset` `(18, -36, 6)`, `SeatScale` `0.92`, disable driver collision, and loop the sit pose in single-node animation mode. Seat values are instance-editable for later vehicle models.
+- Added `Content/Pedestrians/ABP_NPCLocomotion`, duplicated from `ABP_Unarmed`. It still reads character velocity and uses `BS_Idle_Walk_Run`, but `ShouldMove` is true when ground speed exceeds 8 cm/s. Walk, jog and idle samples stay on the existing blend space, so playback follows actual speed.
+- Pedestrian BeginPlay reassigns Animation Blueprint mode and `ABP_NPCLocomotion` after the Quinn mesh swap. Nearby meshes now always tick pose and refresh bones, with update-rate optimizations off.
+- Player `ABP_Unarmed`, Silverline entry, pedestrian talk and traffic graphs were otherwise left in place.
+
+### Testing
+
+Editor Play on `L_LasVegas_Prototype` with `BP_CityMode`:
+
+- 16 sampled traffic cars all had a driver at the seat offset, yaw `-90`, scale `0.92`, no collision, and the sit clip playing. Driver heads sat about 106 cm above the car origin, below the 121 cm roof. Cars were moving, including one near 965 cm/s, and the drivers stayed attached.
+- A side-window screenshot showed a mannequin inside the cabin and no standing figure through the roof. A later street screenshot showed no roof-standing drivers on nearby cars.
+- 25 pedestrians all ran `ABP_NPCLocomotion`. Ground speed matched actor speed. `ShouldMove` matched idle versus moving for every sampled walker. Quinn and Manny both kept the NPC Animation Blueprint after spawn.
+- Actor-space left-foot positions stayed still on idle pedestrians and changed on walking pedestrians. A sidewalk screenshot showed two walkers in stride poses rather than a standing slide.
+- Flee reactions reached 510 cm/s with `ShouldMove` true and matching ground speed. After the flee ended, speed and `ShouldMove` returned to idle. Reaction codes 1, 2 and 3 still appeared. Active traffic returned to 18 cars and the three Silverlines stayed present. The player pawn stayed `BP_ThirdPersonCharacter` with `ABP_Unarmed`.
+- The listed traffic, pedestrian, vehicle and third-person Blueprints compiled after Play. The prototype map was not dirtied.
+
+Not repeated in this Play session: E conversation, Silverline enter/exit/drive, and `Lvl_ThirdPerson`. No packaged build.
+
+### Known issues and manual steps
+
+- `MM_DriverSit` is a generated placeholder pose, not a licensed driving animation. Hands and knees can still clip the cabin. Tinted glass makes the driver hard to see from some angles.
+- Only the sports-car placeholder exists. If a later car needs a different seat, edit `SeatOffset`, `SeatRotation` and `SeatScale` on `BP_TrafficCar`.
+- A dedicated sit/drive clip can replace `MM_DriverSit` later without changing the seat attachment.
+- Manual review of talk, vehicle entry, original-map play, and longer traffic driving is still open.
+
+Do not start Milestone 7 without approval. No commit or push was made.
+
+## 2026-12-23 — Milestone 6 final camera and sphere bug fixes
+
+### Bugs
+
+Manual gameplay found two remaining issues after the seating and animation pass.
+
+1. After entering a vehicle, the chase camera could orbit left and right but could not look up or down.
+2. Random gray spheres floated around the city during normal play.
+
+### Root causes
+
+- Vehicle look used `IA_LookAround`, an Axis1D action. `IMC_Vehicle_MouseLook` mapped only Mouse X, and `IMC_Vehicle_Default` mapped only Gamepad Right X. `BP_VehicleAdvPawnBase` applied that value as spring-arm yaw only. Mouse Y was never bound while the vehicle mapping contexts were active. Recent traffic and NPC changes did not edit those camera graphs. This was a pre-existing vehicle-template limit.
+- `BP_TrafficLight` spawned an unmaterialed `/Engine/BasicShapes/Sphere` at Z 420. `BP_TrafficManager` placed three of those lights at the Strip intersections. The level's other sphere meshes already had materials. Lanes, walk routes, and stop signs were not the gray spheres.
+
+### What changed
+
+- Added `Content/VehicleTemplate/Input/Actions/IA_LookPitch`. Mapped Mouse Y in `IMC_Vehicle_MouseLook` and Gamepad Right Y in `IMC_Vehicle_Default`.
+- `BP_VehicleAdvPawnBase` now pitches the existing `BackSpringArm` from `IA_LookPitch`, clamps pitch with `LookPitchMin` `-35` and `LookPitchMax` `25`, and interpolates pitch back to the chase angle after idle. Horizontal yaw, spring-arm collision, camera lag, and Silverline chase distance were left in place. Pitch input is inverted so look-up raises the view.
+- `BP_Silverline` still delays camera recenter from mouse delta, and now also delays recenter while Gamepad Right X or Y is held.
+- Traffic lights still spawn the sphere component for optional debug viewing, but `DebugVisuals` defaults to false. The lamp has no collision and stays hidden unless debug is enabled. `BP_TrafficManager` copies its own `DebugVisuals` onto the three spawned lights.
+- `Tools/BuildMilestone6.py` was updated so a later rebuild keeps the hidden-light behavior.
+- No paid assets or plugins were added. Navigation lanes, light phases, stop signs, and traffic logic were not deleted.
+
+### Testing
+
+Editor Play on `L_LasVegas_Prototype` with `BP_CityMode`:
+
+- Before the light fix, an earlier walk screenshot showed a gray sphere in the sky. After the fix, three runtime lights kept their sphere components and `DefaultMaterial`, but all three lamps were hidden. A city scan found no other visible unmaterialed spheres. Street, drive, talk, and exit screenshots showed no floating gray spheres.
+- Setting one light's `DebugVisuals` to true made that lamp visible. The other two stayed hidden. Restoring the flag hid the lamp again. Light phases continued to cycle.
+- F entered the nearest Silverline from the driver door. Vehicle mapping contexts were active at priority 10. Injected look pitch moved the spring arm both ways: look-up raised camera Z from 208 to 235, and look-down lowered the view onto the roof. Yaw look changed camera yaw. Roll stayed near 0. The camera did not flip. Pitch limits are `-35` and `25` on the live pawn. Injected look does not generate mouse delta, so the existing idle recenter pulled the arm back before a held clamp pose could be screenshotted. The clamp nodes and defaults were verified on the live Blueprint.
+- W raised speed from 0 to 430 cm/s. A set steering input to `-1` and changed vehicle yaw from `-71.9` to `-67.3`. S and Left Shift reduced speed. F exited at 5 cm/s and restored `BP_ThirdPersonCharacter`, the enter prompt, and on-foot pitch/yaw look.
+- 18 traffic cars kept seated drivers with the sit clip playing. 25 to 28 pedestrians used `ABP_NPCLocomotion`. Idle and walk `ShouldMove` matched speed. Two pedestrians set reaction code 3 near the driven car, and one reached 263 cm/s. E started a conversation with caption `Take a hike, wise guy.`
+- Traffic stayed at 18 cars, 3 lights, 48 lanes, 6 stop signs, and 3 Silverlines. The listed vehicle, traffic, pedestrian, and third-person Blueprints compiled after Play. The prototype map was not dirtied. No Blueprint runtime errors were logged.
+
+Not repeated in this Play session: a packaged build, `Lvl_ThirdPerson`, and a full manual mouse-feel pass by the user. Hands-on confirmation of mouse-up/mouse-down direction is still required.
+
+### Known issues and manual steps
+
+1. Open `L_LasVegas_Prototype` and press Play. Confirm no gray spheres appear over the Strip or elsewhere in the city.
+2. Enter a Silverline with F. Move the mouse up, down, left, and right. Confirm the camera orbits smoothly, stays within a comfortable pitch range, and does not flip or bury itself in the road.
+3. Drive with W, S, A, and D. Stop, exit with F, and confirm on-foot look still works.
+4. Optional debug: set `DebugVisuals` on `BP_TrafficManager` or a `BP_TrafficLight` to show the sphere placeholders again.
+5. `MM_DriverSit` is still a generated placeholder. Lights and signs are still simple shapes when debug visuals are enabled.
+
+Do not start Milestone 7 without approval. No commit or push was made.
