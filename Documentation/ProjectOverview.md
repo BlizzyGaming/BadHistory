@@ -1,0 +1,21 @@
+# The Life We Left Behind
+
+A third-person open-world crime game set in Las Vegas in 1976. The gameplay prototype will test walking, driving and talking to people on a single city block.
+
+## Open the project
+
+Open [MyProject.uproject](../MyProject/MyProject.uproject) in Unreal Engine 5.9. The internal project name is MyProject. The project uses Blueprints and has no project C++ module.
+
+## Existing controls and assets
+
+The editor and game start in `/Game/ThirdPerson/Lvl_ThirdPerson`. In the Content Browser, open ThirdPerson → Blueprints.
+
+- **BP_ThirdPersonGameMode** selects the player character and controller.
+- **BP_ThirdPersonPlayerController** adds the default and mouse-look input mappings.
+- **BP_ThirdPersonCharacter** handles movement, jumping and camera input. Input actions and mappings live under Content → Input.
+
+Press Play, click inside the game view, then try WASD, mouse look and Space. Press Esc to stop. Record any issues in the [development log](DevelopmentLog.md).
+
+## Version control
+
+Keep the project descriptor, Config and all Content together, including external actors and objects. Git LFS handles binary assets when staged. Generated files in Saved and Intermediate stay local. On a new computer, install Git LFS before cloning and run `git lfs pull` inside the clone before opening the editor.

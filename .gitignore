@@ -1,0 +1,13 @@
+# Unreal-generated project files
+/MyProject/Binaries/
+/MyProject/DerivedDataCache/
+/MyProject/Intermediate/
+/MyProject/Saved/
+/MyProject/Plugins/**/Intermediate/
+
+# Local editor and IDE files
+.vs/
+.idea/
+*.sln
+*.suo
+*.vcxproj*
