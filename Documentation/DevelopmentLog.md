@@ -507,3 +507,56 @@ Do not mark Milestone 7 complete until the user verifies these improvements. Do 
 10. Traffic spawn collision warnings continue.
 
 Do not mark Milestone 7 complete until the user verifies these improvements. Do not start Milestone 8 without approval. No commit or push was made.
+
+## 2026-12-23 — Milestone 7, left-hand IK, damage retest, and combat realism checks
+
+### What changed
+
+- Reviewed the live hold, hitscan, blood, and death graphs before editing. Shotgun and rifle grip sockets already sat on `HandGrip_R`. The remaining hold problem was the supporting hand.
+- `CR_WeaponHold` drives left-hand TwoBone IK from `LeftHandGoal`. A later weight-variable rebuild had dropped the `LeftHandWeight` getter link, so the solver ran at weight 0 and the left hand stayed on the hold montage. The getter was recreated and linked back to `LeftHandIKSimple.Weight`.
+- The player tick finds the live weapon Control Rig, writes `LeftHandWeight` from the equipped weapon, and writes the current `LeftHandGoal` from the weapon `LeftGrip` socket in mesh space. Unarmed, holstered, and reloading states keep the weight at 0.
+- Added `CharacterHandlingStyle` on `BP_ThirdPersonCharacter` so Ryan Parker and Vincent Cross can later select different hold setups. Current weapons still use the existing per-slot `HandlingProfile`, grip offsets, and `LeftHandIK` values.
+- Hitscan, muzzle flash, thin tracers, blood, and surface-impact graphs were left in place. Cosmetic shot and FX actors still apply no damage.
+
+### Files
+
+- `Content/Combat/Rigs/CR_WeaponHold`
+- `Content/ThirdPerson/Blueprints/BP_ThirdPersonCharacter`
+- Tools used for Control Rig repair, PIE sampling, screenshots, and regression checks
+
+### Actual tests
+
+- After the weight-link repair, Editor Play sampled unarmed weight 0. M1911 left-grip to left hand was 8.89 cm. Revolver was 7.98 cm. Shotgun was 11.96 cm. Rifle was effectively 0 cm. Grip sockets on the shotgun and rifle stayed on `HandGrip_R`.
+- Hold screenshots showed the M1911, revolver, shotgun, and rifle in the right hand, with the supporting hand raised toward the weapon. Finger wrap and wrist angle still need a user review. These screenshots are not final animation sign-off.
+- Two civilians were placed beside each other. One aimed M1911 shot reduced the hit civilian from 60 to 42 and raised wounds to 1. The adjacent civilian stayed at 60 with 0 wounds. Ammo went from 8 to 7. A blood FX actor spawned and then cleaned up. No yellow projectile blobs were visible.
+- A later M1911 hit showed a small dark-red mark on the struck civilian. The same civilian later died from a fourth M1911 hit. The fall screenshot showed the existing falling pose. After settle, the pelvis was at Z 25.6 with speed 9.5. A second defeated civilian settled at pelvis Z 25.5 with speed 9.9. Nearby civilians stayed standing.
+- An aimed rifle shot reduced the target from 60 to 38. The other civilian stayed at 60. Ammo went from 20 to 19.
+- An aimed revolver shot reduced the target from 60 to 32. The other civilian stayed at 60. Ammo went from 6 to 5.
+- A revolver shot at a wall left the civilian behind that wall at 39 health and 4 wounds. Ammo went from 5 to 4.
+- An aimed shotgun blast reduced the target from 60 to 39 and raised wounds to 4, so 4 of 8 pellets hit. A distant civilian was not part of that aimed blast sample.
+- BloodLevel Off still applied 18 M1911 damage and spawned no blood FX. Low spawned blood FX with blood 1. Medium spawned blood FX with blood 2. High spawned blood FX with blood 3 and a longer remaining life. Medium and High still applied 18 damage.
+- Rifle walk and a later movement sample kept the left hand on the rifle grip. Reload dropped the left-hand IK while `Reloading` was true, then restored it after the rifle returned to 20 rounds. Holster attached the weapon and disabled left-hand IK. Unholster restored the M1911.
+- An unarmed punch reduced the nearby civilian from 60 to 48. The other civilian stayed at 60. Right Mouse set blocking.
+- E started a conversation. F entered the nearest Silverline from the driver door and F exited back to the character. Traffic count was 18. Leftover combat FX and shot actors were 0. `BloodLevel` was restored to 2. `DebugDamage` stayed false.
+- M1911 reload after an empty magazine restored 8/24.
+
+### Not performed
+
+- Listening checks for fire, reload, impact, and blood audio.
+- A user playthrough.
+- Hostile NPC fire against the player in this session.
+- Vehicle camera pitch, seated traffic drivers, and hidden traffic-light lamps in this session.
+- Niagara blood or impact particles. Current blood and impact visuals still use short-lived mesh spheres and decals.
+
+### Remaining issues and manual steps
+
+1. Open `L_LasVegas_Prototype` and press Play. Equip each firearm and check grip, wrists, and two-handed holds while walking, aiming, firing, and reloading. The supporting hand now reaches the weapon targets, but finger pose and wrist rotation still need visual review.
+2. Fire at one civilian standing beside another. Confirm only the hit civilian loses health and shows blood.
+3. Fire the shotgun and confirm pellet hits, not a blast that damages everyone nearby.
+4. Defeat a civilian and a hostile. Confirm the fall animation, settle, and ground stain.
+5. Recheck punching, blocking, reload, holster, civilian panic, hostile fire, traffic, vehicle camera, seated drivers, and hidden traffic-light lamps.
+6. Blood and impact effects remain short-lived mesh spheres and decals, not final Niagara quality.
+7. Traffic spawn collision warnings continue.
+8. `CharacterHandlingStyle` is present and defaults to 0. Unique Ryan Parker and Vincent Cross hold graphs are not authored yet.
+
+Do not mark Milestone 7 complete until the user verifies these improvements. Do not start Milestone 8 without approval. No commit or push was made.

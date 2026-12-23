@@ -20,4 +20,4 @@ else:
         cam = u.GameplayStatics.get_player_camera_manager(world, 0)
         look = u.MathLibrary.find_look_at_rotation(cam.get_camera_location(), chest)
         pc.set_control_rotation(look)
-        u.log("M7A target hp=" + str(target.health) + " loc=" + str(target.get_actor_location()) + " weapon=" + str(char.weapon_name))
+        u.log("M7A target hp=" + str(target.health) + " loc=" + str(target.get_actor_location()) + " slot=" + str(char.weapon_slot))

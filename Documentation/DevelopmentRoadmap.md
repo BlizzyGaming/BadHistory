@@ -48,6 +48,8 @@ A later Milestone 7 pass replaced the cube and cylinder weapon placeholders with
 
 A later Milestone 7 realism pass replaced cone firearm damage with per-shot hitscan traces, removed the oversized yellow projectile visuals, and added configurable blood, wound, and surface-impact effects. Each firearm keeps its own grip offsets and hold profile. Camera-channel traces now hit characters and stop on solid cover. A single shot damages only the actor actually hit.
 
-The [development log](DevelopmentLog.md) records the combat architecture, controls, weapon assets, audio, death physics, hitscan damage, blood, surface impacts, and test results. Editor Play confirmed M1911 damage on the aimed civilian only, revolver damage on a second civilian, independent nearby health, no yellow projectile blobs, weapon switching across all four firearms, ragdoll settle after death, and Blueprint compiles.
+A later handling pass restored left-hand weapon IK on the player Control Rig. The player tick writes each weapon's left-grip target, and the supporting hand now reaches the M1911, revolver, shotgun, and rifle grips. `CharacterHandlingStyle` is available so later characters can use different hold setups.
+
+The [development log](DevelopmentLog.md) records the combat architecture, controls, weapon assets, audio, death physics, hitscan damage, blood, surface impacts, left-hand IK, and test results. Editor Play confirmed per-weapon left-hand distances, M1911 cluster damage on the aimed civilian only, revolver and rifle single-target damage, a wall-blocked shot, shotgun pellet damage on the aimed civilian, BloodLevel Off through High, melee and blocking, reload and holster, conversation, Silverline enter and exit, ragdoll settle after death, and Blueprint compiles.
 
 Manual gameplay review of weapon placement, firearm audio, death physics, blood, and combat feel is still open. Do not mark Milestone 7 complete, and do not start Milestone 8, until that review is recorded.

@@ -1,0 +1,15 @@
+import unreal as u
+world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_game_world()
+pawn = u.GameplayStatics.get_player_pawn(world, 0)
+gun = pawn.get_editor_property("gun_mesh")
+u.log("M7GO gun=" + str(gun) + " slot=" + str(pawn.get_editor_property("weapon_slot")))
+if gun:
+    mesh = gun.get_editor_property("static_mesh")
+    u.log("M7GO mesh=" + str(mesh.get_name() if mesh else None) + " vis=" + str(gun.is_visible()))
+    u.log("M7GO rel=" + str(gun.get_editor_property("relative_location")) + " rot=" + str(gun.get_editor_property("relative_rotation")))
+    fwd = gun.get_forward_vector()
+    af = pawn.get_actor_forward_vector()
+    u.log("M7GO fwd=" + str(fwd) + " dot=" + str(fwd.dot(af)))
+    u.log("M7GO muzzle=" + str(gun.get_socket_location("Muzzle")) + " left=" + str(gun.get_socket_location("LeftGrip")))
+    hand_l = pawn.get_editor_property("mesh").get_socket_location("hand_l")
+    u.log("M7GO left-to-hand_l=" + str((gun.get_socket_location("LeftGrip") - hand_l).length()))
